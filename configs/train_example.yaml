@@ -1,0 +1,44 @@
+# =============================================================================
+# Example training settings for scripts/train.py. Copy next to your system
+# config (<config>/train.yaml) or pass with --train. Relative paths are
+# relative to the repository root; command-line options override these values.
+# =============================================================================
+
+data_root: null                 # root of the relative paths in the split files
+splits:
+  train: configs/my_system/splits/train.txt
+  val: configs/my_system/splits/val.txt
+estimator: weights/my_system/estimator.json   # null: no hidden-node handling
+init_from: null                 # checkpoint to start from (weights and rate scale)
+start_epoch: 0                  # epoch counter start (affects the schedules below)
+
+epochs: 400
+batch_size: 128                 # per GPU
+lr: 5.0e-5
+weight_decay: 1.0e-4
+scheduler: {T_0: 40, T_mult: 1, eta_min: 1.0e-5}     # cosine with warm restarts, stepped per epoch
+grad_clip: 0.5
+dropout: 0.05
+norm: per_graph                 # LayerNorm statistics per graph, or "batch" (pooled over the batch)
+early_stop_patience: 100
+
+# Rollout window (steps of backpropagation through time) by epoch,
+# [[from_epoch, length], ...]: a one-step warm-up, then longer windows.
+unroll_schedule: [[0, 1], [40, 4], [100, 8], [150, 16], [290, 64]]
+teacher_forcing:
+  start: 0.3                    # probability of feeding the recorded state at a step
+  end: 0.0
+  decay_epochs: 120             # linear decay from start to end
+  bump_on_unroll_change: 0.15   # temporary increase when the window grows
+  bump_epochs: 10
+
+# Per-node dT/dt scale in the loss: "data" (std over the training set, min 0.01)
+# or "init" (taken from init_from).
+rate_std: data
+
+min_dt: 0.01                    # steps outside [min_dt, max_dt] split a trajectory
+max_dt: 2.0
+seed: 42
+gpus: [0]                       # [] = CPU; more than one = DistributedDataParallel
+num_workers: 8
+save_dir: runs/my_system

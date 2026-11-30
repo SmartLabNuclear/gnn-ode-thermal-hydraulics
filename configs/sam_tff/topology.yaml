@@ -1,0 +1,113 @@
+# =============================================================================
+# System topology: the thermal-fluid facility as a directed graph
+# =============================================================================
+# Test case: three-loop thermal-fluid test facility, SAM simulation data.
+#
+# Node types (`ntype`)
+#   plant     a control volume with a temperature state (predicted by the model)
+#   actuator  an imposed input: `variable: power` (W) or `variable: temperature` (K)
+#   ambient   the surroundings (one temperature, `ambient_temperature` in model.yaml)
+#
+# Edge relations (`rtype`)
+#   advects_to   flow-driven transport; the rate uses the mass flow of `loop`
+#                (taken from the edge, else from the source node)
+#   conducts_to  temperature-difference-driven exchange; optional `coupling`
+#                marks a flow-dependent exchanger (see `couplings`)
+#   boundary     actuator or ambient acting on a plant node
+#
+# Node order and edge order are part of the model definition: a trained
+# checkpoint is only valid for the order it was trained with.
+# =============================================================================
+
+# Volumetric heat capacity of the working fluid (reference) and of solid materials.
+# A plant node with `material: X` gets an effective volume
+#   volume * (rho*cp)_X / (rho*cp)_fluid.
+fluid: {rho: 1000.0, cp: 4186.0}          # water
+materials:
+  steel: {rho: 7850.0, cp: 500.0}
+
+# Flow loops. The order is the order of the flow entries in the control vector.
+loops: [L1, L2, L3]
+
+# Flow-dependent conduction couplings (heat exchangers, heater-to-fluid film).
+# Every coupling has its own trainable strength; couplings in the same `group`
+# share one trainable flow exponent and one flow scale. Conduction edges
+# without `coupling` are plain conduction.
+couplings:
+  HX1: {group: hx}
+  HX2: {group: hx}
+  heater: {group: heater}
+
+nodes:
+  # ---------------- Loop 1 (primary, heater loop) ----------------
+  - {id: T_heater, ntype: plant, loop: L1, component: heater,  volume: 0.0001, material: steel}
+  - {id: Ch,       ntype: plant, loop: L1, component: chamber, volume: 0.001235}   # chamber + upper chamber
+  - {id: L1h1,     ntype: plant, loop: L1, component: pipe,    volume: 0.000184}
+  - {id: L1h2,     ntype: plant, loop: L1, component: pipe,    volume: 0.000105}
+  - {id: L1h3,     ntype: plant, loop: L1, component: pipe,    volume: 0.000159}
+  - {id: HX1_L1,   ntype: plant, loop: L1, component: hx,      volume: 0.0000562}
+  - {id: L1c1,     ntype: plant, loop: L1, component: pipe,    volume: 0.000077}   # CL11 + 1/4 CL12
+  - {id: L1c2,     ntype: plant, loop: L1, component: pipe,    volume: 0.000293}   # 3/4 CL12 + CL13_1 + CL13_2
+  # ---------------- Loop 2 (secondary) ----------------
+  - {id: HX1_L2,   ntype: plant, loop: L2, component: hx,      volume: 0.0000562}
+  - {id: L2h1,     ntype: plant, loop: L2, component: pipe,    volume: 0.000106}   # HL21 + HL22
+  - {id: L2h2,     ntype: plant, loop: L2, component: pipe,    volume: 0.000090}   # HL23_1 + HL23_2
+  - {id: L2h3,     ntype: plant, loop: L2, component: pipe,    volume: 0.000121}   # HL24 + HL25
+  - {id: HX2_L2,   ntype: plant, loop: L2, component: hx,      volume: 0.0000562}
+  - {id: L2c1,     ntype: plant, loop: L2, component: pipe,    volume: 0.000077}   # CL21 + 1/3 CL22
+  - {id: L2c2,     ntype: plant, loop: L2, component: pipe,    volume: 0.000240}   # 2/3 CL22 + CL23_1 + CL23_2
+  # ---------------- Loop 3 (tertiary, open coolant loop) ----------------
+  - {id: HX2_L3,   ntype: plant, loop: L3, component: hx,      volume: 0.0000562}
+  - {id: L3out,    ntype: plant, loop: L3, component: pipe,    volume: 0.000042}
+  # ---------------- Boundaries ----------------
+  - {id: AMB,   ntype: ambient}
+  - {id: T3_in, ntype: actuator, loop: L3, component: inlet,  variable: temperature}
+  - {id: PWR,   ntype: actuator,           component: heater, variable: power}
+
+edges:
+  # ---------------- Advection ----------------
+  # Loop 1: Ch -> L1h1 -> L1h2 -> L1h3 -> HX1_L1 -> L1c1 -> L1c2 -> Ch
+  - {src: Ch,     dst: L1h1,   rtype: advects_to, loop: L1}
+  - {src: L1h1,   dst: L1h2,   rtype: advects_to, loop: L1}
+  - {src: L1h2,   dst: L1h3,   rtype: advects_to, loop: L1}
+  - {src: L1h3,   dst: HX1_L1, rtype: advects_to, loop: L1}
+  - {src: HX1_L1, dst: L1c1,   rtype: advects_to, loop: L1}
+  - {src: L1c1,   dst: L1c2,   rtype: advects_to, loop: L1}
+  - {src: L1c2,   dst: Ch,     rtype: advects_to, loop: L1}
+  # Loop 2: HX1_L2 -> L2h1 -> L2h2 -> L2h3 -> HX2_L2 -> L2c1 -> L2c2 -> HX1_L2
+  - {src: HX1_L2, dst: L2h1,   rtype: advects_to, loop: L2}
+  - {src: L2h1,   dst: L2h2,   rtype: advects_to, loop: L2}
+  - {src: L2h2,   dst: L2h3,   rtype: advects_to, loop: L2}
+  - {src: L2h3,   dst: HX2_L2, rtype: advects_to, loop: L2}
+  - {src: HX2_L2, dst: L2c1,   rtype: advects_to, loop: L2}
+  - {src: L2c1,   dst: L2c2,   rtype: advects_to, loop: L2}
+  - {src: L2c2,   dst: HX1_L2, rtype: advects_to, loop: L2}
+  # Loop 3 (open): T3_in -> HX2_L3 -> L3out
+  - {src: T3_in,  dst: HX2_L3, rtype: advects_to, loop: L3}
+  - {src: HX2_L3, dst: L3out,  rtype: advects_to, loop: L3}
+  # ---------------- Conduction ----------------
+  - {src: T_heater, dst: Ch,       rtype: conducts_to, coupling: heater}
+  - {src: Ch,       dst: T_heater, rtype: conducts_to, coupling: heater}
+  - {src: HX1_L1,   dst: HX1_L2,   rtype: conducts_to, coupling: HX1}
+  - {src: HX1_L2,   dst: HX1_L1,   rtype: conducts_to, coupling: HX1}
+  - {src: HX2_L2,   dst: HX2_L3,   rtype: conducts_to, coupling: HX2}
+  - {src: HX2_L3,   dst: HX2_L2,   rtype: conducts_to, coupling: HX2}
+  # ---------------- Boundaries ----------------
+  - {src: PWR, dst: T_heater, rtype: boundary}
+  # Ambient heat loss: every plant node except the heater rod
+  - {src: AMB, dst: Ch,     rtype: boundary}
+  - {src: AMB, dst: L1h1,   rtype: boundary}
+  - {src: AMB, dst: L1h2,   rtype: boundary}
+  - {src: AMB, dst: L1h3,   rtype: boundary}
+  - {src: AMB, dst: HX1_L1, rtype: boundary}
+  - {src: AMB, dst: L1c1,   rtype: boundary}
+  - {src: AMB, dst: L1c2,   rtype: boundary}
+  - {src: AMB, dst: HX1_L2, rtype: boundary}
+  - {src: AMB, dst: L2h1,   rtype: boundary}
+  - {src: AMB, dst: L2h2,   rtype: boundary}
+  - {src: AMB, dst: L2h3,   rtype: boundary}
+  - {src: AMB, dst: HX2_L2, rtype: boundary}
+  - {src: AMB, dst: L2c1,   rtype: boundary}
+  - {src: AMB, dst: L2c2,   rtype: boundary}
+  - {src: AMB, dst: HX2_L3, rtype: boundary}
+  - {src: AMB, dst: L3out,  rtype: boundary}

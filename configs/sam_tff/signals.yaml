@@ -1,0 +1,57 @@
+# =============================================================================
+# Signal map: which data column feeds which graph entity (SAM output CSVs)
+# =============================================================================
+# A column spec is either
+#   a string                       one column
+#   a list of strings              the mean of those columns
+#   {weighted_avg: [{column, weight}, ...]}   a weighted mean
+# A missing column is an error. A plant node may be `null` only if it is a
+# hidden node (model.yaml); it then has no ground truth in this source.
+# =============================================================================
+
+time_column: time
+start_time: 0.0          # rows before this time (initialisation transient) are dropped
+
+plant:
+  T_heater: TH_avg
+  Ch: "Branch_Chamber:temperature"
+  L1h1: TF12
+  L1h2: TF13
+  L1h3: TF14
+  HX1_L1: T_HX1_pri_mid  # HX1 primary side, mid node
+  L1c1: TF15
+  L1c2: TF11
+  HX1_L2: T_HX1_sec_mid  # HX1 secondary side, mid node
+  L2h1: TF22
+  L2h2: TF23
+  L2h3: TF24
+  HX2_L2: T_HX2_pri_mid
+  L2c1: TF25
+  L2c2: TF21
+  HX2_L3: T_HX2_sec_mid
+  L3out: TF32
+
+actuators:
+  T3_in: TF31            # K
+  PWR: "reactor:power"   # W
+
+loops:                   # mass flow rate, kg/s
+  L1: FM1
+  L2: FM2
+  L3: FM3
+
+# Optional display names for reports and plots (defaults to the node id).
+display_names:
+  T_heater: Heater_avg
+  Ch: Chamber_avg
+  L1h1: TF12
+  L1h2: TF13
+  L1h3: TF14
+  L1c1: TF15
+  L1c2: TF11
+  L2h1: TF22
+  L2h2: TF23
+  L2h3: TF24
+  L2c1: TF25
+  L2c2: TF21
+  L3out: TF32

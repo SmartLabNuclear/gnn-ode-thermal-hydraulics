@@ -1,0 +1,30 @@
+{
+  "scenario": [
+    "P",
+    null
+  ],
+  "params": {
+    "__L1_MASSFLOW__": 0.07212699396923616,
+    "__L2_MASSFLOW__": 0.1254127129849968,
+    "__L3_MASSFLOW__": 0.03691245698961676,
+    "__HEATER_POWER_INIT__": 10000.0,
+    "T_wall_initial": 300.1358519180567,
+    "__T3_IN__": 306.1930005322042,
+    "__PERT1_START__": 25.953828626610882,
+    "__PERT1_END__": 35.953828626610886,
+    "__PERT2_START__": 130.12744637091959,
+    "__PERT2_END__": 140.12744637091959,
+    "__P_SCALE_FIN1__": 1.0,
+    "__P_SCALE_FIN2__": 1.0,
+    "__L1_VALVE_FIN1__": 1.0,
+    "__L1_VALVE_FIN2__": 1.0,
+    "__L2_VALVE_FIN1__": 1.0,
+    "__L2_VALVE_FIN2__": 1.0,
+    "__L3_SCALE_FIN1__": 1.0,
+    "__L3_SCALE_FIN2__": 1.0,
+    "__L1_SCALE_FIN1__": 1.0,
+    "__L1_SCALE_FIN2__": 1.0,
+    "__L2_SCALE_FIN1__": 1.0,
+    "__L2_SCALE_FIN2__": 1.0
+  }
+}

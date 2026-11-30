@@ -1,0 +1,7 @@
+# Tested with: python 3.10, torch 2.5.1, torch_geometric 2.7.0, numpy 2.2, pandas 2.3
+torch>=2.0
+torch_geometric>=2.3
+numpy
+pandas
+pyyaml
+tqdm

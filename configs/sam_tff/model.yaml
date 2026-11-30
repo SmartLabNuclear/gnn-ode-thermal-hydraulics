@@ -1,0 +1,60 @@
+# =============================================================================
+# Model settings for the SAM test case
+# =============================================================================
+
+# Feature scaling. Temperatures and imposed temperatures map T_min..T_max to
+# 0..1, power P_min..P_max to 0..1, flows flow_min..flow_max to 0..1;
+# dT/dt (K/s) is divided by velocity_scale.
+scaling:
+  T_min: 280.0
+  T_max: 450.0
+  P_min: 0.0
+  P_max: 17000.0
+  flow_min: 0.0
+  flow_max: 0.2
+  velocity_scale: 2.0
+
+ambient_temperature: 293.0   # K
+
+# Actuator order in the ODE control vector. The loop flows follow, in the
+# order of `loops` in topology.yaml. Here: [PWR, T3_in, L1, L2, L3].
+controls: [PWR, T3_in]
+
+# Plant nodes without a sensor, each with the measured neighbours (plant nodes
+# or actuators) the missing-node estimator regresses on. In this test case all
+# nodes are simulated, so these five are hidden on purpose to mimic the real
+# facility; their simulated values are used only for scoring.
+hidden_nodes:
+  Ch: [L1h1, T_heater, L1c2]
+  HX1_L1: [L1h3, L1c1]
+  HX1_L2: [L2h1, L2c2]
+  HX2_L2: [L2h3, L2c1]
+  HX2_L3: [T3_in, L3out]
+
+# Operating-point inputs of the estimator (actuator ids or loop ids). The
+# first one also enters as products with each of the others (see estimator.py).
+estimator_context: [PWR, L1, L2, L3]
+
+architecture:
+  hidden_dim: 256
+  latent_dim: 128
+  num_gnn_layers: 4
+  ode_hidden: [256, 256]
+  ode_dt: 1.0
+  ode_substeps: 4
+  # Graph LayerNorm statistics: "per_graph" (each graph normalised on its own,
+  # so results do not depend on batch composition) or "batch" (statistics
+  # pooled over the whole batch).
+  norm: per_graph
+  # Mask channel of the plant-node features [T, m, dT/dt]:
+  #   observability  m_i = 0 for the hidden nodes above, 1 for measured nodes
+  #   all_ones       1 for every node
+  # Hidden-node temperatures come from the estimator (TGMI) in both cases.
+  # A checkpoint records the setting it was trained with; loading uses that.
+  mask_input: observability
+
+# Initial values of the trainable coupling parameters, by coupling group
+# (`default` applies to groups not listed). Only used for new models.
+coupling_init:
+  default: {strength: 4.0, exponent_logit: 1.4, flow_scale: 2.0}
+  heater: {strength: 6.0, exponent_logit: 0.4, flow_scale: 2.0}
