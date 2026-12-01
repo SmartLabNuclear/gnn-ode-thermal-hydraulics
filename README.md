@@ -1,14 +1,23 @@
-# thermal_gnn_ode
+# Graph Neural ODE Digital Twins for Thermal-Hydraulic Forecasting
 
-Graph neural ODE surrogates for single-phase thermal-fluid loops. You describe
-a system as a graph of control volumes (which volume flows into which, where
-heat is exchanged, where power and inlet temperatures enter) plus a map from
-your data columns to the graph. The package builds the model from that
-description, trains it on time series, fills in unsensed nodes, and runs
-free forecasts under given inputs.
+Code and trained model for the paper
 
-The SAM simulation of a three-loop thermal-fluid test facility is included as
-the worked example and regression test.
+> A. Almukhametov, D. Lim, R. Hu, and Y. Liu, "Graph Neural ODE Digital Twins
+> for Control-Oriented Reactor Thermal-Hydraulic Forecasting Under Partial
+> Observability," *IEEE Transactions on Nuclear Science*, vol. 73, no. 10,
+> pp. 3837–3855, 2026. https://doi.org/10.1109/TNS.2026.3732134
+
+The graph neural ODE (GNN-ODE) forecasts the temperatures of single-phase
+thermal-fluid loops under given inputs (power, inlet temperatures, loop flows),
+including at nodes that have no sensor. A system is described as a graph of
+control volumes (which volume flows into which, where heat is exchanged, where
+power and inlet temperatures enter) plus a map from data columns to the graph.
+The package `thermal_gnn_ode` builds the model from that description, trains it
+on time series, estimates the unsensed nodes and runs free forecasts.
+
+The paper's test case, the SAM model of a three-loop thermal-fluid test
+facility, is included with its trained weights and 35 test runs. They reproduce
+the forecast errors reported in the paper (see [The SAM test case](#the-sam-test-case)).
 
 ## Model in one paragraph
 
@@ -171,12 +180,7 @@ reproduced exactly.
 
 ## Citation
 
-This code accompanies:
-
-A. Almukhametov, D. Lim, R. Hu, and Y. Liu, "Graph Neural ODE Digital Twins for
-Control-Oriented Reactor Thermal-Hydraulic Forecasting Under Partial
-Observability," *IEEE Transactions on Nuclear Science*, vol. 73, no. 10,
-pp. 3837–3855, 2026. https://doi.org/10.1109/TNS.2026.3732134
+If you use this code or the SAM test data, please cite the paper:
 
 ```bibtex
 @article{almukhametov2026gnnode,
