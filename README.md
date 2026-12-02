@@ -22,14 +22,31 @@ the forecast errors reported in the paper (see [The SAM test case](#the-sam-test
 ## Model in one paragraph
 
 Each state (temperatures, their rate of change, actuator values, loop flows)
-becomes a heterogeneous graph. A message-passing encoder with physics-shaped
-edge weights (advection proportional to loop flow / volume; conduction with
-learned, flow-dependent coupling strengths of the form
-harmonic-mean(m_src^alpha, m_dst^alpha)) maps it to a latent state z per node.
-A latent ODE dz/dt = f(z) + gate(z) * P u, with u the actuator values and loop
-flows, is integrated with RK4 over the time step, and a head maps the result
-to each node's temperature change. Unsensed ("hidden") nodes are initialised
-by a linear estimator from their measured neighbours and the operating point.
+becomes a heterogeneous graph. A message-passing encoder maps it to a latent
+state $`\mathbf{z}_i`$ per node. Its messages are physics-guided: advection
+scales with loop flow over volume, and heat exchange across the heat exchangers
+and the heater film uses a learned, flow-dependent conductance, the harmonic
+mean of the source- and destination-side flow scales:
+
+```math
+\mathrm{UA}_{\mathrm{eff}} \propto \frac{2\,S_{src}\,S_{dst}}{S_{src} + S_{dst}},
+\qquad S = (\phi + \epsilon)^{\alpha_r},
+```
+
+with $`\phi`$ the loop flow normalised by its maximum and a trainable exponent
+$`\alpha_r`$ per coupling group. The latent state evolves as
+
+```math
+\frac{d\mathbf{z}_i}{dt} = \alpha\left(\mathbf{f}_\theta(\tilde{\mathbf{z}}_i)
++ \boldsymbol{\gamma}_i(\tilde{\mathbf{z}}_i) \odot \mathbf{c}_\theta(\mathbf{u})\right),
+```
+
+where $`\tilde{\mathbf{z}}_i`$ is the layer-normalised latent state,
+$`\mathbf{u}`$ the actuator values and loop flows, $`\boldsymbol{\gamma}_i`$ a
+sigmoid gate and $`\alpha`$ a learned scale. It is integrated with RK4 over the
+time step, and a head maps the result to each node's temperature change.
+Unsensed ("hidden") nodes are initialised by a linear estimator (TGMI) from
+their measured neighbours and the operating point.
 
 ## Install
 
@@ -65,7 +82,7 @@ film). Each coupling has its own trainable strength; couplings in the same
 couplings and groups is allowed.
 
 **Hidden nodes** (`model.yaml`) are plant nodes without a sensor in operation
-(observability mask m_i = 0). Each lists the measured neighbours (plant nodes
+(observability mask $`m_i = 0`$). Each lists the measured neighbours (plant nodes
 or actuators) its estimator uses. Training still needs their values in the
 data (e.g. from simulation).
 
@@ -101,10 +118,11 @@ python scripts/evaluate.py --config configs/my_system --weights weights/my_syste
 
 Training unrolls the model over windows of consecutive steps (backpropagation
 through time) as in the paper's unified training procedure: each window starts
-from the recorded states at t and t-1 with the hidden nodes from the estimator;
-each later input is the model's own prediction or, with the teacher-forcing
-probability, the recorded state, with the hidden nodes re-estimated; the loss is
-the per-node-scaled MSE of dT/dt over all plant nodes. The window length and the
+from the recorded states at $`t`$ and $`t-1`$ with the hidden nodes from the
+estimator; each later input is the model's own prediction or, with the
+teacher-forcing probability, the recorded state, with the hidden nodes
+re-estimated; the loss is the per-node-scaled MSE of $`dT/dt`$ over all plant
+nodes. The window length and the
 teacher-forcing probability follow schedules over the epochs
 (`configs/train_example.yaml`: a one-step warm-up, then windows up to 64 steps).
 
@@ -174,7 +192,7 @@ reproduced exactly.
   separately, so batched and one-at-a-time results agree. `norm: batch` pools
   the statistics over the whole batch, so a graph's prediction depends on the
   other graphs in it. For one graph at a time the two are identical.
-- Plant input features are fixed: temperature, the observability mask m_i and dT/dt.
+- Plant input features are fixed: temperature, the observability mask $`m_i`$ and $`dT/dt`$.
 - One ambient node; relation types are those in the table above.
 - Legacy checkpoints from the original code: `scripts/convert_legacy.py`.
 
